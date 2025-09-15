@@ -62,7 +62,7 @@
     {
         var parameters = new DialogParameters<ContatosEdit>
         {
-            {x => x.Contato, contato},
+            {x => x.teste, contato},
             {x => x.MensagemSnackBar, "Contato alterado com sucesso"}
         };
 
@@ -82,7 +82,7 @@
         var contato = new Contato();
         var parameters = new DialogParameters<ContatosEdit>
         {
-            {x => x.Contato, contato},
+            {x => x.teste, contato},
             {x => x.MensagemSnackBar, "Contato adicionado com sucesso"}
         };
         var frm = await _dialogService.ShowAsync<ContatosEdit>("Novo Contato", parameters, options: _maxWidth);

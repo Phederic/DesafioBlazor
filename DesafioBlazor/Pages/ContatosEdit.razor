@@ -2,9 +2,9 @@
 
 <MudDialog>
     <DialogContent>
-        <MudTextField @bind-Value="Contato.Nome" Label="Nome" Variant="Variant.Outlined" Required="true " />
-        <MudTextField @bind-Value="Contato.Whatsapp" Label="Whatsapp" Variant="Variant.Outlined" />
-        <MudTextField @bind-Value="Contato.Email" Label="Email" Variant="Variant.Outlined" />
+        <MudTextField @bind-Value="teste.Nome" Label="Nome" Variant="Variant.Outlined" Required="true " />
+        <MudTextField @bind-Value="teste.Whatsapp" Label="Whatsapp" Variant="Variant.Outlined" />
+        <MudTextField @bind-Value="teste.Email" Label="Email" Variant="Variant.Outlined" />
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Editar" Color="Color.Primary">Salvar</MudButton>
@@ -20,23 +20,23 @@
     [Parameter]
     public string MensagemSnackBar { get; set; }
 
-    [Parameter] public Contato Contato { get; set; }
+    [Parameter] public Contato teste { get; set; }
 
     private void Editar()
     {
-        if (string.IsNullOrEmpty(Contato.Email) || string.IsNullOrEmpty(Contato.Whatsapp))
+        if (string.IsNullOrEmpty(teste.Email) || string.IsNullOrEmpty(teste.Whatsapp))
         {
             _snackbar.Add("É preciso ter pelo menos um email ou whatsapp cadastrado", Severity.Error);
             return;
         }
 
-        if (string.IsNullOrEmpty(Contato.Nome))
+        if (string.IsNullOrEmpty(teste.Nome))
         {
             _snackbar.Add("<b>Nome</b> é obrigatório", Severity.Error);
             return;
         }
 
         _snackbar.Add(MensagemSnackBar, Severity.Success);
-        MudDialog.Close(DialogResult.Ok(Contato));
+        MudDialog.Close(DialogResult.Ok(teste));
     }
 }

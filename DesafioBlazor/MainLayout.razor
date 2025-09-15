@@ -4,76 +4,271 @@
 @inject IDialogService DialogService
 @inject NavigationManager Navigation
 
-<MudThemeProvider @bind-IsDarkMode="@_modoEscuro" Theme="_theme" />
-<MudPopoverProvider />
-<MudDialogProvider />
-<MudSnackbarProvider />
 
-<MudLayout>
-    <MudAppBar Dense="true">
-        <MudIconButton Icon="@Icons.Material.Filled.FlutterDash" Color="Color.Secondary" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" />
-        Olá Brendel, Bem Vindo a MHTEC SISTEMAS!
-        <MudSpacer />
-        <MudSwitch @bind-Value="_modoEscuro" Color="Color.Primary" Class="ma-4" T="bool" ThumbIcon="@AlterarIcone()" />
-        <MudIconButton Icon="@Icons.Material.Filled.VolumeUp" Color="Color.Secondary" />
-        <MudIconButton Icon="@Icons.Material.Filled.Autorenew" Color="Color.Secondary" />
-        <MudIconButton Icon="@Icons.Material.Filled.Message" Color="Color.Secondary" />
-        <MudIconButton Icon="@Icons.Material.Filled.Notifications" Color="Color.Secondary" />
-        <MudIconButton Icon="@Icons.Material.Filled.AccountCircle" Color="Color.Secondary" />
-    </MudAppBar>
-    <MudDrawer @bind-Open="@_drawerOpen">
-        <NavMenu />
-    </MudDrawer>
-    <MudMainContent>
-        @Body
-    </MudMainContent>
-</MudLayout>
 
+<style>
+    body {
+        background-color: #121212 !important;
+        color: white !important;
+    }
+
+    .mud-main-content {
+        background-color: #121212 !important;
+    }
+
+    .developer-column {
+        height: 98vh;
+        overflow-y: auto;
+    }
+
+    .task-card {
+        min-height: 35px;
+        margin-bottom: 4px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        background-color: #2d2d2d !important;
+        color: white !important;
+    }
+
+    .task-card:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .column-header {
+        background-color: #1e1e1e;
+        border-radius: 4px;
+        min-height: 200px;
+        border: 1px solid #333;
+    }
+
+    .developer-header {
+        background-color: #1565c0 !important;
+        color: white !important;
+    }
+
+    .priority-high { border-left: 3px solid #f44336; }
+    .priority-medium { border-left: 3px solid #ff9800; }
+    .priority-low { border-left: 3px solid #4caf50; }
+
+    .tasks-container {
+        max-height: 180px;
+        overflow-y: auto;
+    }
+
+    .compact-text {
+        font-size: 0.7rem !important;
+        line-height: 1.1 !important;
+    }
+
+    .status-header {
+        background-color: #1565c0;
+        color: white;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+</style>
+
+<MudContainer MaxWidth="MaxWidth.False" Class="pa-1" Style="background-color: #121212;">
+    <!-- Kanban Board -->
+    <MudGrid Spacing="1">
+        @foreach (var developer in developers)
+        {
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="developer-column pa-1" Style="background-color: #1a1a1a; border: 1px solid #333;">
+                    <!-- Developer Header -->
+                    <MudPaper Class="developer-header pa-1 mb-1" Elevation="1" Style="display: flex; justify-content: space-between; align-items: center;">
+                        <MudText Typo="Typo.body1" Class="font-weight-bold compact-text">@developer.Name</MudText>
+                        <MudChip T="string" Size="Size.Small" Color="Color.Surface" Style="font-size: 0.6rem; height: 18px;">
+                            @developer.Tasks.Count
+                        </MudChip>
+                    </MudPaper>
+
+                    <!-- Status Columns -->
+                    @foreach (var status in statuses)
+                    {
+                        <MudPaper Class="column-header pa-1 mb-1" Elevation="0">
+                            <div class="status-header text-center mb-1" style="display: flex; justify-content: space-between; align-items: center;">
+                                <MudText Class="compact-text" Style="flex: 1; text-align: left;">
+                                    @GetStatusShortName(status.Key)
+                                </MudText>
+                                <MudBadge Content="@GetTaskCount(developer.Name, status.Key)"
+                                          Color="Color.Secondary"
+                                          Style="font-size: 0.6rem;">
+                                </MudBadge>
+                            </div>
+
+                            <div class="tasks-container">
+                                @foreach (var task in GetTasksByStatus(developer.Name, status.Key))
+                                {
+                                    <MudPaper Class="@($"task-card pa-1 {GetPriorityClass(task.Priority)}")"
+                                              Elevation="1">
+                                        <MudText Class="font-weight-medium mb-1 compact-text">
+                                            @task.Title
+                                        </MudText>
+                                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                                            <MudText Class="compact-text" Style="color: #bbb; font-size: 0.6rem;">
+                                                @task.Id
+                                            </MudText>
+                                            <MudChip T="string" Size="Size.Small"
+                                                     Color="@GetPriorityColor(task.Priority)"
+                                                     Variant="Variant.Text"
+                                                     Style="font-size: 0.5rem; height: 14px;">
+                                                @GetPriorityShort(task.Priority)
+                                            </MudChip>
+                                        </div>
+                                    </MudPaper>
+                                }
+                            </div>
+                        </MudPaper>
+                    }
+                </MudPaper>
+            </MudItem>
+        }
+    </MudGrid>
+</MudContainer>
 
 @code {
-    bool _drawerOpen = true;
-    bool _isLoggedIn = false;
+    private List<Developer> developers = new();
+    private Dictionary<string, string> statuses = new();
 
-    private MudTheme _theme = new MudTheme()
+    protected override void OnInitialized()
+    {
+        InitializeStatuses();
+        InitializeDevelopers();
+        LoadSampleTasks();
+    }
+
+    private void InitializeStatuses()
+    {
+        statuses = new Dictionary<string, string>
         {
-            PaletteLight = new PaletteLight()
-            {
-                Primary = "#343A3D",
-                Secondary = Colors.Gray.Lighten5,
-                AppbarBackground = "#343A3D",
-            },
-            PaletteDark = new PaletteDark()
-            {
-                Primary = Colors.Blue.Lighten1,
-                Secondary = Colors.Gray.Lighten5,
-
-            },
-
-            LayoutProperties = new LayoutProperties()
-            {
-                DrawerWidthLeft = "260px",
-                DrawerWidthRight = "300px"
-            }
+            { "Sprint", "Programado na Sprint" },
+            { "Development", "Em Desenvolvimento" },
+            { "Testing", "Validação/Teste" }
         };
-    private bool _modoEscuro;
-
-    public string AlterarIcone()
-    {
-        if (!_modoEscuro)
-            return Icons.Material.TwoTone.DarkMode;
-        else
-            return Icons.Material.TwoTone.LightMode;
     }
 
-    void DrawerToggle()
+    private void InitializeDevelopers()
     {
-        _drawerOpen = !_drawerOpen;
+        developers = new List<Developer>
+        {
+            new Developer { Name = "Brendel", Tasks = new List<TaskItem>() },
+            new Developer { Name = "Jair", Tasks = new List<TaskItem>() },
+            new Developer { Name = "Rafael", Tasks = new List<TaskItem>() },
+            new Developer { Name = "Adenilson", Tasks = new List<TaskItem>() }
+        };
     }
 
-
-    void DirecionarPaginaLogin()
+    private void LoadSampleTasks()
     {
-        if (!_isLoggedIn)
-            Navigation.NavigateTo("/login", true);
+        var random = new Random();
+        var priorities = new[] { "Alta", "Média", "Baixa" };
+        var statusKeys = statuses.Keys.ToArray();
+
+        var sampleTasks = new[]
+        {
+            "API usuários",
+            "Tela login",
+            "Bug checkout",
+            "Relatório financeiro",
+            "Gateway pagamento",
+            "Otimizar queries",
+            "Cache Redis",
+            "Documentação",
+            "Testes unitários",
+            "Deploy produção",
+            "Refactor legacy",
+            "Push notifications",
+            "Dashboard analytics",
+            "Integração ERP",
+            "Backup automático"
+        };
+
+        var taskId = 1;
+        foreach (var dev in developers)
+        {
+            var taskCount = random.Next(4, 8);
+            for (int i = 0; i < taskCount; i++)
+            {
+                dev.Tasks.Add(new TaskItem
+                    {
+                        Id = $"T-{taskId:D2}",
+                        Title = sampleTasks[random.Next(sampleTasks.Length)],
+                        Status = statusKeys[random.Next(statusKeys.Length)],
+                        Priority = priorities[random.Next(priorities.Length)],
+                        Developer = dev.Name
+                    });
+                taskId++;
+            }
+        }
+    }
+
+    private List<TaskItem> GetTasksByStatus(string developerName, string status)
+    {
+        var dev = developers.FirstOrDefault(d => d.Name == developerName);
+        return dev?.Tasks.Where(t => t.Status == status).ToList() ?? new List<TaskItem>();
+    }
+
+    private int GetTaskCount(string developerName, string status)
+    {
+        return GetTasksByStatus(developerName, status).Count;
+    }
+
+    private string GetPriorityClass(string priority)
+    {
+        return priority switch
+        {
+            "Alta" => "priority-high",
+            "Média" => "priority-medium",
+            "Baixa" => "priority-low",
+            _ => ""
+        };
+    }
+
+    private Color GetPriorityColor(string priority)
+    {
+        return priority switch
+        {
+            "Alta" => Color.Error,
+            "Média" => Color.Warning,
+            "Baixa" => Color.Success,
+            _ => Color.Default
+        };
+    }
+
+    private string GetPriorityShort(string priority)
+    {
+        return priority switch
+        {
+            "Alta" => "H",
+            "Média" => "M",
+            "Baixa" => "L",
+            _ => ""
+        };
+    }
+
+    private string GetStatusShortName(string status)
+    {
+        return statuses[status];
+    }
+
+    public class Developer
+    {
+        public string Name { get; set; } = string.Empty;
+        public List<TaskItem> Tasks { get; set; } = new();
+    }
+
+    public class TaskItem
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        public string Status { get; set; } = string.Empty;
+        public string Priority { get; set; } = string.Empty;
+        public string Developer { get; set; } = string.Empty;
     }
 }
